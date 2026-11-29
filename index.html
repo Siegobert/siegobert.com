@@ -98,6 +98,22 @@
     text-align:center;
   }
 
+  /* ---------- de kop die schreeuwt ---------- */
+  .intro{margin:0}
+  .intro .shout{
+    margin:0;font-weight:800;text-transform:uppercase;
+    line-height:.86;letter-spacing:-.045em;
+    text-shadow:0 6px 0 rgba(0,0,0,.32);
+  }
+  .intro .shout span{display:block;font-size:clamp(28px,8.6vw,136px)}
+  .intro .shout-sub{
+    margin:clamp(14px,2.4vh,24px) 0 0;
+    font-family:var(--mono);font-size:clamp(10.5px,1.5vw,13px);
+    letter-spacing:.24em;text-transform:uppercase;opacity:.6;
+  }
+  body.gestart .intro{display:none}
+  body:not(.gestart) .card{display:none}
+
   /* ---------- de knop ---------- */
   button.big{
     position:relative;font-family:var(--sans);font-weight:800;
@@ -209,11 +225,12 @@
 </div>
 
 <main>
-  <div class="card pop" id="card" aria-live="polite">
-    <p class="kind">Welkom</p>
-    <p class="txt">Er zit een knop op deze pagina.<br>Meer is het eigenlijk niet.</p>
-    <p class="sub">Druk erop en je krijgt iets. Wat, dat weet ik ook niet precies.</p>
+  <div class="intro" id="intro">
+    <p class="shout"><span>Er zit een knop</span><span>op deze pagina</span></p>
+    <p class="shout-sub">Meer is het eigenlijk niet</p>
   </div>
+
+  <div class="card pop" id="card" aria-live="polite"></div>
 
   <button class="big" type="button" id="go">Druk op de knop</button>
 </main>
@@ -610,13 +627,44 @@ var SEIZOEN = (function(){
     card.classList.add("pop");
   }
 
+  /* ---- zo nu en dan wordt u ergens heen gesleurd ---- */
+  var WEG = (function(){
+    var m = new Date().getMonth(), lijst = [
+      {u:"italia.html",  k:"Geen keuze", s:"U wordt naar de republiek gebracht. Dat ligt verderop in Italië."},
+      {u:"profiel.html", k:"Overmacht",  s:"U wordt naar de kassabon gebracht. Daar staat wat ik kan."}
+    ];
+    if (m === 10 || m === 11) lijst.push(
+      {u:"kerst.html",   k:"December",   s:"U wordt naar de deurtjes gebracht. Eén per dag, zoals het hoort."}
+    );
+    return lijst;
+  })();
+  var KANS = 18, sinds = 0, sleep = null,
+      rustig = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function sleur(){
+    var w = WEG[Math.floor(Math.random() * WEG.length)];
+    render({k:w.k, t:"Weg hier.", s:w.s, href:w.u, cta:"Nu meteen"});
+    if (rustig) { go.textContent = LABELS[0]; return; }
+    go.textContent = "Nee, laat maar";
+    sleep = setTimeout(function(){ sleep = null; window.location.href = w.u; }, 2400);
+  }
+
   function press(){
+    if (sleep){ clearTimeout(sleep); sleep = null; }
+    document.body.classList.add("gestart");
     n++;
     counter.textContent = n;
 
     var p = pick(PALETTE.length, lastPal); lastPal = p;
     document.documentElement.style.setProperty("--bg", PALETTE[p][0]);
     document.documentElement.style.setProperty("--fg", PALETTE[p][1]);
+
+    sinds++;
+    if (!EGGS[n] && n > 3 && sinds > 4 && WEG.length && Math.random() * KANS < 1){
+      sinds = 0;
+      sleur();
+      return;
+    }
 
     if (EGGS[n]) { render(EGGS[n]); }
     else {
