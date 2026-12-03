@@ -60,7 +60,7 @@
   <h1>Wat is het <span>wachtwoord?</span></h1>
   <form id="f" autocomplete="off">
     <label for="pw" style="flex-basis:100%">Zeg het maar.</label>
-    <input id="pw" name="pw" type="text" autocapitalize="off" spellcheck="false" required>
+    <input id="pw" name="pw" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" required>
     <button type="submit">Binnen</button>
   </form>
   <div class="err" id="err" role="status" aria-live="polite"></div>
@@ -81,27 +81,33 @@
 
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
+  // Geschreven in oud JavaScript (ES5), zodat ook oude iPads en Safari meedoen.
   // André van Duin – Zalig (Kerstfeest); reserve: de zingende paters
-  const videos = ['p5-jqTK_mnY', 'msKAo41ro1k'];
-  let player, ready = false, vi = 0, unlocked = false;
-  window.onYouTubeIframeAPIReady = () => {
+  var videos = ['p5-jqTK_mnY', 'msKAo41ro1k'];
+  var player, ready = false, vi = 0, unlocked = false;
+  window.onYouTubeIframeAPIReady = function () {
     player = new YT.Player('yt', {
       videoId: videos[0], width: 200, height: 113,
       playerVars: { playsinline: 1, controls: 0, rel: 0, loop: 1, playlist: videos[0] },
       events: {
-        onReady: () => { ready = true; },
-        onError: () => { if (++vi < videos.length) player.loadVideoById({ videoId: videos[vi] }); if (!unlocked) setTimeout(() => player.pauseVideo(), 50); },
-        onStateChange: e => { if (e.data === YT.PlayerState.ENDED) player.playVideo(); }
+        onReady: function () { ready = true; },
+        onError: function () {
+          vi++;
+          if (vi < videos.length) player.loadVideoById({ videoId: videos[vi] });
+          if (!unlocked) setTimeout(function () { player.pauseVideo(); }, 50);
+        },
+        onStateChange: function (e) { if (e.data === YT.PlayerState.ENDED) player.playVideo(); }
       }
     });
   };
-  document.getElementById('sound').addEventListener('click', e => {
+  document.getElementById('sound').addEventListener('click', function () {
     if (!ready) return;
-    const b = e.currentTarget;
+    var b = this;
     if (player.isMuted()) { player.unMute(); player.playVideo(); b.textContent = 'Geluid uit'; b.setAttribute('aria-pressed', 'false'); }
     else { player.mute(); b.textContent = 'Geluid aan'; b.setAttribute('aria-pressed', 'true'); }
   });
-  const wijsheden = [
+
+  var wijsheden = [
     'Een borrel zonder bitterbal is gewoon een vergadering met glazen.',
     'Heb je hem al uit en weer aan gezet? Geldt ook voor collega’s.',
     'De beste meeting is een staande. Bij de bar.',
@@ -112,54 +118,99 @@
     'Fouten maken mag. Ze op de bon zetten niet.',
     'Het wachtwoord staat op de flyer. Dat is precies wat ze willen dat je denkt.'
   ];
-  let wi = 0;
-  const wq = document.getElementById('wijs');
-  setInterval(() => {
-    if (document.body.classList.contains('open')) return;
+  var wi = 0, wq = document.getElementById('wijs');
+  setInterval(function () {
+    if (document.body.className.indexOf('open') > -1) return;
     wq.style.opacity = 0;
-    setTimeout(() => { wi = (wi + 1) % wijsheden.length; wq.textContent = wijsheden[wi]; wq.style.opacity = 1; }, 400);
+    setTimeout(function () { wi = (wi + 1) % wijsheden.length; wq.textContent = wijsheden[wi]; wq.style.opacity = 1; }, 400);
   }, 6000);
-  let gefopt = false;
-  const fout = ['Nee.', 'Echt niet.', 'Koud. IJskoud.', 'De kerstman schudt zijn hoofd.', 'Denk aan wat je met een glas doet…'];
-  let n = 0;
-  async function hash(s){
-    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
-    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join('').slice(0,16);
+
+  // SHA-256 in gewoon JavaScript (werkt ook zonder crypto.subtle)
+  function sha256(ascii) {
+    function rr(v, n) { return (v >>> n) | (v << (32 - n)); }
+    var K = [], H = [], i, j, isC = {}, c = 2;
+    for (; H.length < 64; c++) {
+      if (!isC[c]) {
+        for (i = 0; i < 313; i += c) isC[i] = c;
+        H.push((Math.pow(c, .5) * 4294967296) | 0);
+        K.push((Math.pow(c, 1 / 3) * 4294967296) | 0);
+      }
+    }
+    H = H.slice(0, 8);
+    ascii = unescape(encodeURIComponent(ascii));
+    var len = ascii.length * 8, words = [], res = '';
+    ascii += '\x80';
+    while (ascii.length % 64 - 56) ascii += '\x00';
+    for (i = 0; i < ascii.length; i++) words[i >> 2] |= ascii.charCodeAt(i) << ((3 - i) % 4) * 8;
+    words[words.length] = ((len / 4294967296) | 0);
+    words[words.length] = (len | 0);
+    for (j = 0; j < words.length;) {
+      var w = words.slice(j, j += 16), old = H.slice(0);
+      for (i = 0; i < 64; i++) {
+        var w15 = w[i - 15], w2 = w[i - 2], a = H[0], e = H[4];
+        var t1 = H[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & H[5]) ^ (~e & H[6])) + K[i] +
+          (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+        var t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & H[1]) ^ (a & H[2]) ^ (H[1] & H[2]));
+        H = [(t1 + t2) | 0].concat(H);
+        H[4] = (H[4] + t1) | 0;
+        H.length = 8;
+      }
+      for (i = 0; i < 8; i++) H[i] = (H[i] + old[i]) | 0;
+    }
+    for (i = 0; i < 8; i++) for (j = 3; j + 1; j--) { var b = (H[i] >> (j * 8)) & 255; res += (b < 16 ? '0' : '') + b.toString(16); }
+    return res;
   }
-  document.getElementById('f').addEventListener('submit', async e => {
+
+  var gefopt = false, n = 0;
+  var fout = ['Nee.', 'Echt niet.', 'Koud. IJskoud.', 'De kerstman schudt zijn hoofd.', 'Denk aan wat je met een glas doet…'];
+  function schud(tekst) {
+    var err = document.getElementById('err'), gate = document.getElementById('gate');
+    err.textContent = tekst;
+    gate.className = gate.className.replace(' shake', '');
+    void gate.offsetWidth;
+    gate.className += ' shake';
+  }
+  document.getElementById('f').addEventListener('submit', function (e) {
     e.preventDefault();
     if (ready && !unlocked) { player.setVolume(0); player.playVideo(); }
-    const pw = document.getElementById('pw').value.trim().toLowerCase();
-    const src = '/b-' + await hash(pw) + '.png';
-    const img = document.getElementById('img');
-    const test = new Image();
-    const binnen = () => { img.src = src; document.body.classList.add('open'); if (ready) { unlocked = true; player.seekTo(0); player.setVolume(100); player.unMute(); player.playVideo(); } };
-    test.onload = () => {
+    // alleen letters tellen: hoofdletters, spaties en een autocorrect-punt maken niet uit
+    var pw = document.getElementById('pw').value.toLowerCase().replace(/[^a-z]/g, '');
+    var src = '/b-' + sha256(pw).slice(0, 16) + '.png';
+    var img = document.getElementById('img');
+    var test = new Image();
+    function binnen() {
+      img.src = src;
+      document.body.className += ' open';
+      if (ready) { unlocked = true; player.seekTo(0); player.setVolume(100); player.unMute(); player.playVideo(); }
+    }
+    test.onload = function () {
       if (gefopt) return binnen();
       gefopt = true;
-      const err = document.getElementById('err'), gate = document.getElementById('gate');
-      err.textContent = 'Ha! Toch niet PROOST.';
-      gate.classList.remove('shake'); void gate.offsetWidth; gate.classList.add('shake');
-      setTimeout(() => { err.classList.add('ok'); err.textContent = 'Grapje. Natuurlijk is het PROOST. Kom binnen.'; }, 2000);
+      schud('Ha! Toch niet PROOST.');
+      setTimeout(function () {
+        var err = document.getElementById('err');
+        err.className += ' ok';
+        err.textContent = 'Grapje. Natuurlijk is het PROOST. Kom binnen.';
+      }, 2000);
       setTimeout(binnen, 3600);
     };
-    test.onerror = () => {
+    test.onerror = function () {
       if (ready && !unlocked) { player.pauseVideo(); player.seekTo(0); }
-      const err = document.getElementById('err'), gate = document.getElementById('gate');
-      err.textContent = fout[Math.min(n++, fout.length - 1)];
-      gate.classList.remove('shake'); void gate.offsetWidth; gate.classList.add('shake');
+      schud(fout[Math.min(n++, fout.length - 1)]);
     };
     test.src = src;
   });
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    for (let i = 0; i < 24; i++) {
-      const s = document.createElement('div');
-      s.className = 'snow'; s.textContent = '❄'; s.setAttribute('aria-hidden', 'true');
-      s.style.left = Math.random() * 100 + 'vw';
-      s.style.fontSize = 10 + Math.random() * 14 + 'px';
-      s.style.animationDuration = 8 + Math.random() * 10 + 's';
-      s.style.animationDelay = -Math.random() * 18 + 's';
-      document.body.appendChild(s);
+
+  var rustig = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!rustig) {
+    for (var k = 0; k < 24; k++) {
+      var sn = document.createElement('div');
+      sn.className = 'snow'; sn.textContent = '❄'; sn.setAttribute('aria-hidden', 'true');
+      sn.style.left = Math.random() * 100 + 'vw';
+      sn.style.fontSize = 10 + Math.random() * 14 + 'px';
+      sn.style.animationDuration = sn.style.webkitAnimationDuration = 8 + Math.random() * 10 + 's';
+      sn.style.animationDelay = sn.style.webkitAnimationDelay = -Math.random() * 18 + 's';
+      document.body.appendChild(sn);
     }
   }
 </script>
