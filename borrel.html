@@ -27,6 +27,13 @@
   .wijs small{display:block;color:#ffd23f;font-weight:700;font-size:12px;letter-spacing:.14em;margin-bottom:8px}
   .wijs q{display:block;font-size:19px;line-height:1.4;font-weight:500;quotes:"“" "”";transition:opacity .4s}
   .ok{color:#fff}
+  .ticker{position:fixed;left:0;right:0;bottom:0;background:#ffd23f;color:#123d2a;overflow:hidden;white-space:nowrap;font-family:'Archivo Black',sans-serif;font-size:16px;text-transform:uppercase;padding:12px 0;z-index:5}
+  .ticker .track{display:inline-flex;animation:tick 28s linear infinite}
+  .ticker span{padding:0 18px}
+  .ticker i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#d62a2a;vertical-align:middle}
+  @keyframes tick{to{transform:translateX(-50%)}}
+  .open .ticker{display:none}
+  body{padding-bottom:70px}
   .shake{animation:shake .4s}
   @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
   .reveal{display:none;width:100%;max-width:1000px;text-align:center}
@@ -39,7 +46,7 @@
   .open .sound{display:block}
   .snow{position:fixed;top:-20px;color:#fff;opacity:.6;pointer-events:none;animation:fall linear infinite}
   @keyframes fall{to{transform:translateY(110vh)}}
-  @media (prefers-reduced-motion:reduce){.snow,.reveal img,.shake{animation:none}.snow{display:none}}
+  @media (prefers-reduced-motion:reduce){.ticker .track{animation:none}.snow,.reveal img,.shake{animation:none}.snow{display:none}}
 </style>
 </head>
 <body>
@@ -61,6 +68,8 @@
     <q id="wijs">Een borrel zonder bitterbal is gewoon een vergadering met glazen.</q>
   </div>
 </main>
+
+<div class="ticker" aria-hidden="true"><div class="track"><span>Het wachtwoord staat op de flyer</span><i></i><span>Heb je PROOST al geprobeerd?</span><i></i><span>Nee, dat dacht ik al</span><i></i><span>Het wachtwoord staat op de flyer</span><i></i><span>Heb je PROOST al geprobeerd?</span><i></i><span>Nee, dat dacht ik al</span><i></i><span>Het wachtwoord staat op de flyer</span><i></i><span>Heb je PROOST al geprobeerd?</span><i></i><span>Nee, dat dacht ik al</span><i></i><span>Het wachtwoord staat op de flyer</span><i></i><span>Heb je PROOST al geprobeerd?</span><i></i><span>Nee, dat dacht ik al</span><i></i></div></div>
 
 <section class="reveal" id="reveal" aria-live="polite">
   <img id="img" alt="Hidden Kerstborrel. Sst… niet verder vertellen. Wachtwoord: proost.">
