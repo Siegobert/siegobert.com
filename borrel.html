@@ -30,6 +30,9 @@
   .reveal p{font-weight:700;font-size:18px;margin:20px 0 0}
   @keyframes pop{from{transform:scale(.85) rotate(-3deg);opacity:0}to{transform:none;opacity:1}}
   .open .gate{display:none}.open .reveal{display:block}
+  .yt{position:fixed;left:0;bottom:0;width:200px;height:113px;opacity:0;pointer-events:none}
+  .sound{display:none;position:fixed;right:16px;bottom:16px;font-family:Inter,sans-serif;font-weight:700;font-size:15px;text-transform:none;background:#ffd23f;color:#123d2a;border:0;padding:12px 16px;min-height:44px;cursor:pointer}
+  .open .sound{display:block}
   .snow{position:fixed;top:-20px;color:#fff;opacity:.6;pointer-events:none;animation:fall linear infinite}
   @keyframes fall{to{transform:translateY(110vh)}}
   @media (prefers-reduced-motion:reduce){.snow,.reveal img,.shake{animation:none}.snow{display:none}}
@@ -57,7 +60,31 @@
   <p>Je bent binnen. Proost!</p>
 </section>
 
+<div class="yt" aria-hidden="true"><div id="yt"></div></div>
+<button class="sound" id="sound" type="button" aria-pressed="false">Geluid uit</button>
+
+<script src="https://www.youtube.com/iframe_api"></script>
 <script>
+  // André van Duin – Zalig (Kerstfeest); reserve: de zingende paters
+  const videos = ['p5-jqTK_mnY', 'msKAo41ro1k'];
+  let player, ready = false, vi = 0, unlocked = false;
+  window.onYouTubeIframeAPIReady = () => {
+    player = new YT.Player('yt', {
+      videoId: videos[0], width: 200, height: 113,
+      playerVars: { playsinline: 1, controls: 0, rel: 0, loop: 1, playlist: videos[0] },
+      events: {
+        onReady: () => { ready = true; },
+        onError: () => { if (++vi < videos.length) player.loadVideoById({ videoId: videos[vi] }); if (!unlocked) setTimeout(() => player.pauseVideo(), 50); },
+        onStateChange: e => { if (e.data === YT.PlayerState.ENDED) player.playVideo(); }
+      }
+    });
+  };
+  document.getElementById('sound').addEventListener('click', e => {
+    if (!ready) return;
+    const b = e.currentTarget;
+    if (player.isMuted()) { player.unMute(); player.playVideo(); b.textContent = 'Geluid uit'; b.setAttribute('aria-pressed', 'false'); }
+    else { player.mute(); b.textContent = 'Geluid aan'; b.setAttribute('aria-pressed', 'true'); }
+  });
   const fout = ['Nee.', 'Echt niet.', 'Koud. IJskoud.', 'De kerstman schudt zijn hoofd.', 'Denk aan wat je met een glas doet…'];
   let n = 0;
   async function hash(s){
@@ -66,12 +93,14 @@
   }
   document.getElementById('f').addEventListener('submit', async e => {
     e.preventDefault();
+    if (ready && !unlocked) { player.setVolume(0); player.playVideo(); }
     const pw = document.getElementById('pw').value.trim().toLowerCase();
     const src = '/b-' + await hash(pw) + '.png';
     const img = document.getElementById('img');
     const test = new Image();
-    test.onload = () => { img.src = src; document.body.classList.add('open'); };
+    test.onload = () => { img.src = src; document.body.classList.add('open'); if (ready) { unlocked = true; player.seekTo(0); player.setVolume(100); player.unMute(); player.playVideo(); } };
     test.onerror = () => {
+      if (ready && !unlocked) { player.pauseVideo(); player.seekTo(0); }
       const err = document.getElementById('err'), gate = document.getElementById('gate');
       err.textContent = fout[Math.min(n++, fout.length - 1)];
       gate.classList.remove('shake'); void gate.offsetWidth; gate.classList.add('shake');
