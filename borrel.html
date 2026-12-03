@@ -14,7 +14,7 @@
   .lights{position:fixed;top:0;left:0;right:0;height:46px;pointer-events:none}
   .gate{width:100%;max-width:420px;text-align:center}
   .tag{display:inline-block;background:#ffd23f;color:#123d2a;font-weight:700;font-size:13px;letter-spacing:.14em;padding:6px 12px;margin-bottom:22px}
-  h1{font-family:'Archivo Black',sans-serif;font-size:clamp(40px,11vw,64px);line-height:1;margin:0 0 28px;text-transform:uppercase}
+  h1{font-family:'Archivo Black',sans-serif;font-size:clamp(28px,8.5vw,64px);line-height:1;margin:0 0 28px;text-transform:uppercase}
   h1 span{background:#d62a2a;padding:0 10px}
   label{display:block;font-weight:700;font-size:18px;margin-bottom:10px}
   form{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
@@ -23,6 +23,10 @@
   button{font-family:'Archivo Black',sans-serif;font-size:18px;text-transform:uppercase;background:#ffd23f;color:#123d2a;border:0;padding:14px 22px;cursor:pointer;min-height:52px}
   button:hover{background:#fff}
   .err{min-height:24px;margin-top:14px;color:#ffd23f;font-weight:700}
+  .wijs{margin-top:34px;border-top:2px dashed rgba(255,255,255,.3);padding-top:18px;min-height:96px}
+  .wijs small{display:block;color:#ffd23f;font-weight:700;font-size:12px;letter-spacing:.14em;margin-bottom:8px}
+  .wijs q{display:block;font-size:19px;line-height:1.4;font-weight:500;quotes:"“" "”";transition:opacity .4s}
+  .ok{color:#fff}
   .shake{animation:shake .4s}
   @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
   .reveal{display:none;width:100%;max-width:1000px;text-align:center}
@@ -53,6 +57,10 @@
     <button type="submit">Binnen</button>
   </form>
   <div class="err" id="err" role="status" aria-live="polite"></div>
+  <div class="wijs">
+    <small>SIEGO-WIJSHEID</small>
+    <q id="wijs">Een borrel zonder bitterbal is gewoon een vergadering met glazen.</q>
+  </div>
 </main>
 
 <section class="reveal" id="reveal" aria-live="polite">
@@ -85,6 +93,25 @@
     if (player.isMuted()) { player.unMute(); player.playVideo(); b.textContent = 'Geluid uit'; b.setAttribute('aria-pressed', 'false'); }
     else { player.mute(); b.textContent = 'Geluid aan'; b.setAttribute('aria-pressed', 'true'); }
   });
+  const wijsheden = [
+    'Een borrel zonder bitterbal is gewoon een vergadering met glazen.',
+    'Heb je hem al uit en weer aan gezet? Geldt ook voor collega’s.',
+    'De beste meeting is een staande. Bij de bar.',
+    'Een sluitende balans is mooi. Een vol fust is mooier.',
+    'Kerst is ook maar een evenement. Wel met een sterke headliner.',
+    'Wie het laatst afrekent, proost het best.',
+    'Er bestaat geen slecht weer. Alleen een te kleine overkapping.',
+    'Fouten maken mag. Ze op de bon zetten niet.',
+    'Het wachtwoord staat op de flyer. Dat is precies wat ze willen dat je denkt.'
+  ];
+  let wi = 0;
+  const wq = document.getElementById('wijs');
+  setInterval(() => {
+    if (document.body.classList.contains('open')) return;
+    wq.style.opacity = 0;
+    setTimeout(() => { wi = (wi + 1) % wijsheden.length; wq.textContent = wijsheden[wi]; wq.style.opacity = 1; }, 400);
+  }, 6000);
+  let gefopt = false;
   const fout = ['Nee.', 'Echt niet.', 'Koud. IJskoud.', 'De kerstman schudt zijn hoofd.', 'Denk aan wat je met een glas doet…'];
   let n = 0;
   async function hash(s){
@@ -98,7 +125,16 @@
     const src = '/b-' + await hash(pw) + '.png';
     const img = document.getElementById('img');
     const test = new Image();
-    test.onload = () => { img.src = src; document.body.classList.add('open'); if (ready) { unlocked = true; player.seekTo(0); player.setVolume(100); player.unMute(); player.playVideo(); } };
+    const binnen = () => { img.src = src; document.body.classList.add('open'); if (ready) { unlocked = true; player.seekTo(0); player.setVolume(100); player.unMute(); player.playVideo(); } };
+    test.onload = () => {
+      if (gefopt) return binnen();
+      gefopt = true;
+      const err = document.getElementById('err'), gate = document.getElementById('gate');
+      err.textContent = 'Ha! Toch niet PROOST.';
+      gate.classList.remove('shake'); void gate.offsetWidth; gate.classList.add('shake');
+      setTimeout(() => { err.classList.add('ok'); err.textContent = 'Grapje. Natuurlijk is het PROOST. Kom binnen.'; }, 2000);
+      setTimeout(binnen, 3600);
+    };
     test.onerror = () => {
       if (ready && !unlocked) { player.pauseVideo(); player.seekTo(0); }
       const err = document.getElementById('err'), gate = document.getElementById('gate');
