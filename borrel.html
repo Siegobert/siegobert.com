@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Sst…</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{background:#123d2a;color:#fff;font-family:Inter,system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;overflow-x:hidden}
+  .lights{position:fixed;top:0;left:0;right:0;height:46px;pointer-events:none}
+  .gate{width:100%;max-width:420px;text-align:center}
+  .tag{display:inline-block;background:#ffd23f;color:#123d2a;font-weight:700;font-size:13px;letter-spacing:.14em;padding:6px 12px;margin-bottom:22px}
+  h1{font-family:'Archivo Black',sans-serif;font-size:clamp(40px,11vw,64px);line-height:1;margin:0 0 28px;text-transform:uppercase}
+  h1 span{background:#d62a2a;padding:0 10px}
+  label{display:block;font-weight:700;font-size:18px;margin-bottom:10px}
+  form{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  input{flex:1 1 200px;font:inherit;font-size:20px;padding:14px 16px;border:3px solid #ffd23f;background:#0b2a1c;color:#fff;border-radius:0;outline:none;text-align:center;letter-spacing:.08em}
+  input:focus{border-color:#fff}
+  button{font-family:'Archivo Black',sans-serif;font-size:18px;text-transform:uppercase;background:#ffd23f;color:#123d2a;border:0;padding:14px 22px;cursor:pointer;min-height:52px}
+  button:hover{background:#fff}
+  .err{min-height:24px;margin-top:14px;color:#ffd23f;font-weight:700}
+  .shake{animation:shake .4s}
+  @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+  .reveal{display:none;width:100%;max-width:1000px;text-align:center}
+  .reveal img{width:100%;height:auto;display:block;box-shadow:0 20px 60px rgba(0,0,0,.45);animation:pop .6s cubic-bezier(.2,1.4,.4,1)}
+  .reveal p{font-weight:700;font-size:18px;margin:20px 0 0}
+  @keyframes pop{from{transform:scale(.85) rotate(-3deg);opacity:0}to{transform:none;opacity:1}}
+  .open .gate{display:none}.open .reveal{display:block}
+  .snow{position:fixed;top:-20px;color:#fff;opacity:.6;pointer-events:none;animation:fall linear infinite}
+  @keyframes fall{to{transform:translateY(110vh)}}
+  @media (prefers-reduced-motion:reduce){.snow,.reveal img,.shake{animation:none}.snow{display:none}}
+</style>
+</head>
+<body>
+<svg class="lights" viewBox="0 0 800 46" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M-10 6 Q200 40 400 14 Q600 -8 810 26" fill="none" stroke="#0b2a1c" stroke-width="4"/>
+  <circle cx="60" cy="26" r="7" fill="#d62a2a"/><circle cx="150" cy="31" r="7" fill="#ffd23f"/><circle cx="240" cy="30" r="7" fill="#fff"/><circle cx="330" cy="22" r="7" fill="#d62a2a"/><circle cx="420" cy="16" r="7" fill="#ffd23f"/><circle cx="510" cy="12" r="7" fill="#fff"/><circle cx="600" cy="13" r="7" fill="#d62a2a"/><circle cx="690" cy="18" r="7" fill="#ffd23f"/><circle cx="770" cy="24" r="7" fill="#fff"/>
+</svg>
+
+<main class="gate" id="gate">
+  <div class="tag">SST… NIET VERDER VERTELLEN</div>
+  <h1>Wat is het <span>wachtwoord?</span></h1>
+  <form id="f" autocomplete="off">
+    <label for="pw" style="flex-basis:100%">Zeg het maar.</label>
+    <input id="pw" name="pw" type="text" autocapitalize="off" spellcheck="false" required>
+    <button type="submit">Binnen</button>
+  </form>
+  <div class="err" id="err" role="status" aria-live="polite"></div>
+</main>
+
+<section class="reveal" id="reveal" aria-live="polite">
+  <img id="img" alt="Hidden Kerstborrel. Sst… niet verder vertellen. Wachtwoord: proost.">
+  <p>Je bent binnen. Proost!</p>
+</section>
+
+<script>
+  const fout = ['Nee.', 'Echt niet.', 'Koud. IJskoud.', 'De kerstman schudt zijn hoofd.', 'Denk aan wat je met een glas doet…'];
+  let n = 0;
+  async function hash(s){
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join('').slice(0,16);
+  }
+  document.getElementById('f').addEventListener('submit', async e => {
+    e.preventDefault();
+    const pw = document.getElementById('pw').value.trim().toLowerCase();
+    const src = '/b-' + await hash(pw) + '.png';
+    const img = document.getElementById('img');
+    const test = new Image();
+    test.onload = () => { img.src = src; document.body.classList.add('open'); };
+    test.onerror = () => {
+      const err = document.getElementById('err'), gate = document.getElementById('gate');
+      err.textContent = fout[Math.min(n++, fout.length - 1)];
+      gate.classList.remove('shake'); void gate.offsetWidth; gate.classList.add('shake');
+    };
+    test.src = src;
+  });
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (let i = 0; i < 24; i++) {
+      const s = document.createElement('div');
+      s.className = 'snow'; s.textContent = '❄'; s.setAttribute('aria-hidden', 'true');
+      s.style.left = Math.random() * 100 + 'vw';
+      s.style.fontSize = 10 + Math.random() * 14 + 'px';
+      s.style.animationDuration = 8 + Math.random() * 10 + 's';
+      s.style.animationDelay = -Math.random() * 18 + 's';
+      document.body.appendChild(s);
+    }
+  }
+</script>
+</body>
+</html>
